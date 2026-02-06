@@ -1,0 +1,335 @@
+<div class="min-h-screen bg-slate-50">
+    <div class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <header class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div class="space-y-1">
+                <p class="text-xs uppercase tracking-wide text-slate-500">API Pipeline Monitor</p>
+                <h1 class="text-2xl font-semibold text-slate-900">Marketing Dashboard</h1>
+                <p class="text-sm text-slate-600">Multi-stage dependency pipeline with fallback and retries.</p>
+            </div>
+            <button
+                class="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                (click)="refresh()">
+                <span class="text-base">↻</span>
+                Refresh data
+            </button>
+        </header>
+
+        @if (state$ | async; as state) {
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div class="space-y-6 lg:col-span-2">
+                <section class="rounded-md border border-slate-200 bg-white p-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-sm font-semibold text-slate-800">Pipeline Execution Flow</h2>
+                        <span class="text-xs text-slate-500">Stage: {{ state.stage }}</span>
+                    </div>
+                    <div class="mt-4 flex flex-col gap-3">
+                        <div class="flex items-center gap-3 text-sm text-slate-700">
+                            <span
+                                class="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold"
+                                [ngClass]="
+                                    state.stage === 'api-1' || state.api1.data || state.api1.error
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-300 text-slate-600'
+                                ">
+                                1
+                            </span>
+                            <span class="font-medium">API-1 Decision</span>
+                            <span class="text-xs text-slate-500">Select API-2 or API-3</span>
+                        </div>
+                        <div class="h-px w-full bg-slate-200"></div>
+                        <div class="flex items-center gap-3 text-sm text-slate-700">
+                            <span
+                                class="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold"
+                                [ngClass]="
+                                    state.stage === 'api-2' ||
+                                    state.stage === 'api-3' ||
+                                    state.api2.data ||
+                                    state.api3.data ||
+                                    state.api2.error ||
+                                    state.api3.error
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-300 text-slate-600'
+                                ">
+                                2
+                            </span>
+                            <span class="font-medium">API-2 / API-3 Call</span>
+                            <span class="text-xs text-slate-500">Timeout or retry logic</span>
+                        </div>
+                        <div class="h-px w-full bg-slate-200"></div>
+                        <div class="flex items-center gap-3 text-sm text-slate-700">
+                            <span
+                                class="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold"
+                                [ngClass]="
+                                    state.stage === 'complete'
+                                        ? 'border-slate-900 bg-slate-900 text-white'
+                                        : 'border-slate-300 text-slate-600'
+                                ">
+                                3
+                            </span>
+                            <span class="font-medium">Result</span>
+                            <span class="text-xs text-slate-500">Final output ready</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rounded-md border border-slate-200 bg-white p-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">API-1 Decision Point</h2>
+                        <p class="text-xs text-slate-500">Determines whether API-2 or API-3 runs.</p>
+                    </div>
+
+                    @if (state.api1.loading) {
+                    <div class="mt-4 flex items-center gap-2 text-sm text-slate-600">
+                        <span
+                            class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"></span>
+                        <span>Fetching decision data...</span>
+                    </div>
+                    }
+
+                    @if (state.api1.data) {
+                    <div class="mt-4 space-y-3">
+                        <span
+                            class="inline-flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-2 py-1 text-xs font-medium text-green-700">
+                            Success
+                        </span>
+                        <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                            <div>
+                                <p class="text-xs text-slate-500">Decision</p>
+                                <p class="font-medium text-slate-800">{{ state.api1.data.message }}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Timestamp</p>
+                                <p class="font-medium text-slate-800">{{ state.api1.data.timestamp | date:'medium' }}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Next Step</p>
+                                <p class="font-medium text-slate-800">
+                                    {{ state.api1.data.shouldCallApi2 ? 'API-2 (Marketing Metrics)' : 'API-3 (Campaign Data)' }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    }
+
+                    @if (state.api1.error) {
+                    <div class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {{ state.api1.error }}
+                    </div>
+                    }
+                </section>
+
+                @if (state.stage === 'api-2' || state.api2.data || state.api2.error) {
+                <section class="rounded-md border border-slate-200 bg-white p-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">API-2 Marketing Metrics</h2>
+                        <p class="text-xs text-slate-500">Timeout: 3s. Cache fallback enabled.</p>
+                    </div>
+
+                    @if (state.api2.loading) {
+                    <div class="mt-4 flex items-center gap-2 text-sm text-slate-600">
+                        <span
+                            class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"></span>
+                        <span>Fetching marketing metrics...</span>
+                    </div>
+                    }
+
+                    @if (state.api2.data) {
+                    <div class="mt-4 space-y-3">
+                        <span
+                            class="inline-flex items-center gap-2 rounded-md border px-2 py-1 text-xs font-medium"
+                            [ngClass]="
+                                state.api2.data.source === 'live'
+                                    ? 'border-green-200 bg-green-50 text-green-700'
+                                    : 'border-slate-200 bg-slate-50 text-slate-700'
+                            ">
+                            {{ state.api2.data.source === 'live' ? 'Live data' : 'Cached data' }}
+                        </span>
+
+                        <div class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                            <div class="rounded-md border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">Revenue</p>
+                                <p class="text-lg font-semibold text-slate-800">
+                                    ${{ state.api2.data.marketingMetrics.revenue | number }}
+                                </p>
+                            </div>
+                            <div class="rounded-md border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">Conversions</p>
+                                <p class="text-lg font-semibold text-slate-800">
+                                    {{ state.api2.data.marketingMetrics.conversions }}
+                                </p>
+                            </div>
+                            <div class="rounded-md border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">ROI</p>
+                                <p class="text-lg font-semibold text-slate-800">
+                                    {{ state.api2.data.marketingMetrics.roi | number:'1.2-2' }}x
+                                </p>
+                            </div>
+                        </div>
+
+                        @if (state.api2.error) {
+                        <div class="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
+                            {{ state.api2.error }}
+                        </div>
+                        }
+                    </div>
+                    }
+
+                    @if (state.api2.error && !state.api2.data) {
+                    <div class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {{ state.api2.error }}
+                    </div>
+                    }
+                </section>
+                }
+
+                @if (state.stage === 'api-3' || state.api3.data || state.api3.error) {
+                <section class="rounded-md border border-slate-200 bg-white p-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-slate-800">API-3 Campaign Data</h2>
+                        <p class="text-xs text-slate-500">Retry with exponential backoff (1s, 2s, 4s).</p>
+                    </div>
+
+                    @if (state.api3.loading) {
+                    <div class="mt-4 flex items-center gap-2 text-sm text-slate-600">
+                        <span
+                            class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-slate-600"></span>
+                        <span>Fetching campaign data...</span>
+                    </div>
+                    }
+
+                    @if (state.api3.data) {
+                    <div class="mt-4 overflow-x-auto rounded-md border border-slate-200">
+                        <table class="min-w-full text-sm">
+                            <thead class="bg-slate-50 text-slate-600">
+                                <tr>
+                                    <th class="px-3 py-2 text-left font-medium">Campaign</th>
+                                    <th class="px-3 py-2 text-left font-medium">Status</th>
+                                    <th class="px-3 py-2 text-right font-medium">Impressions</th>
+                                    <th class="px-3 py-2 text-right font-medium">Clicks</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200">
+                                @for (campaign of state.api3.data.campaignData; track campaign.name) {
+                                <tr class="text-slate-700">
+                                    <td class="px-3 py-2 font-medium text-slate-800">{{ campaign.name }}</td>
+                                    <td class="px-3 py-2">
+                                        <span
+                                            class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium"
+                                            [ngClass]="
+                                                campaign.status === 'active'
+                                                    ? 'border-green-200 bg-green-50 text-green-700'
+                                                    : campaign.status === 'paused'
+                                                    ? 'border-amber-200 bg-amber-50 text-amber-700'
+                                                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                                            ">
+                                            {{ campaign.status }}
+                                        </span>
+                                    </td>
+                                    <td class="px-3 py-2 text-right font-mono text-xs text-slate-600">
+                                        {{ campaign.impressions | number }}
+                                    </td>
+                                    <td class="px-3 py-2 text-right font-mono text-xs text-slate-600">
+                                        {{ campaign.clicks | number }}
+                                    </td>
+                                </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    }
+
+                    @if (state.api3.error) {
+                    <div class="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {{ state.api3.error }}
+                    </div>
+                    }
+                </section>
+                }
+
+                <details class="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
+                    <summary class="cursor-pointer font-medium text-slate-700">Debug: Raw State</summary>
+                    <pre
+                        class="mt-3 max-h-80 overflow-auto rounded-md bg-slate-900 p-3 text-xs text-slate-100">{{ state | safeJson }}</pre>
+                </details>
+            </div>
+
+            <aside class="space-y-4">
+                <div class="rounded-md border border-slate-200 bg-white p-4">
+                    <h2 class="text-sm font-semibold text-slate-800">API Status Quick View</h2>
+                    <div class="mt-3 space-y-3 text-sm">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    [ngClass]="
+                                        state.api1.loading
+                                            ? 'bg-slate-400 animate-pulse'
+                                            : state.api1.error
+                                            ? 'bg-red-500'
+                                            : state.api1.data
+                                            ? 'bg-green-500'
+                                            : 'bg-slate-300'
+                                    "></span>
+                                <span class="text-slate-700">API-1</span>
+                            </div>
+                            <span class="text-xs text-slate-500">
+                                {{ state.api1.loading ? 'Loading' : state.api1.error ? 'Error' : state.api1.data ? 'Success' : 'Idle' }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    [ngClass]="
+                                        state.api2.loading
+                                            ? 'bg-slate-400 animate-pulse'
+                                            : state.api2.error && !state.api2.data
+                                            ? 'bg-red-500'
+                                            : state.api2.data
+                                            ? 'bg-green-500'
+                                            : 'bg-slate-300'
+                                    "></span>
+                                <span class="text-slate-700">API-2</span>
+                            </div>
+                            <span class="text-xs text-slate-500">
+                                {{ state.api2.loading ? 'Loading' : state.api2.error && !state.api2.data ? 'Error' : state.api2.data ? (state.api2.data.source === 'live' ? 'Live' : 'Cached') : 'Idle' }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span
+                                    class="h-2 w-2 rounded-full"
+                                    [ngClass]="
+                                        state.api3.loading
+                                            ? 'bg-slate-400 animate-pulse'
+                                            : state.api3.error
+                                            ? 'bg-red-500'
+                                            : state.api3.data
+                                            ? 'bg-green-500'
+                                            : 'bg-slate-300'
+                                    "></span>
+                                <span class="text-slate-700">API-3</span>
+                            </div>
+                            <span class="text-xs text-slate-500">
+                                {{ state.api3.loading ? 'Loading' : state.api3.error ? 'Error' : state.api3.data ? 'Success' : 'Idle' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rounded-md border border-slate-200 bg-white p-4">
+                    <h2 class="text-sm font-semibold text-slate-800">Current Stage</h2>
+                    <div class="mt-2 inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700">
+                        {{ state.stage }}
+                    </div>
+                    @if (state.api1.data) {
+                    <p class="mt-3 text-xs text-slate-500">Last decision: {{ state.api1.data.timestamp | date:'short' }}</p>
+                    }
+                </div>
+            </aside>
+        </div>
+        }
+    </div>
+</div>
